@@ -39,34 +39,33 @@ export async function insertLead(data: {
 }
 
 export async function findLeads(options: FindLeadsOptions) {
-    // *** Add the status filter if the user selected one
+    return findLeadsWithFilters(options, filtersWithNoDeletedItems);
+}
+
+export async function findDeletedLeads(options: FindLeadsOptions) {
+    return findLeadsWithFilters(options, filtersWithOnlyDeletedItems);
+}
+
+function findLeadsWithFilters(options: FindLeadsOptions, baseFilters: readonly Filter[]) {
+    const filters = [...baseFilters];
     if (options.status) {
-        filtersWithNoDeletedItems.push({
-            field: "status",
-            value: options.status,
-        });
+        filters.push({ field: 'status', value: options.status });
     }
-
-    // *** Add the multi-column search group if the user typed a search word
     if (options.search) {
-        filtersWithNoDeletedItems.push(createLeadsSearchFilter(options.search));
+        filters.push(createLeadsSearchFilter(options.search));
     }
 
-    //NOTE: *** Build Where Clause Helper Func - *** Returning Where Clause Field, It's Operators and Values Array 
-    const { whereClause, values } = buildWhereClause(filtersWithNoDeletedItems);
-
-    //NOTE: *** Build Sort Clause Helper Func - *** Returning Order By Clause Based on User Input and Allowed Fields and Order
+    const { whereClause, values } = buildWhereClause(filters);
     const orderBy = buildSortClause(
         options.sortField,
         options.sortOrder,
         leadsSortFields.allowedFields,
-        leadsSortFields.defaultField
+        leadsSortFields.defaultField,
     );
 
-    // *** It passes everything safely to your database.
     return paginate<LeadRecord>({
-        table: "leads",
-        select: `${column()}`,
+        table: 'leads',
+        select: column(),
         whereClause,
         values,
         orderBy,
@@ -165,46 +164,4 @@ export async function restoreLead(id: number) {
     const restoreResult = result as { affectedRows: number };
 
     return restoreResult.affectedRows > 0;
-}
-
-// Add Trash Query
-export async function findDeletedLeads(options: FindLeadsOptions) {
-    // 🌟 THE FIX: Create a fresh local copy for THIS specific network request!
-    // This leaves the original global template clean for the next request.
-    const activeFilters: Filter[] = [...filtersWithOnlyDeletedItems];
-    
-    // *** Add the status filter if the user selected one
-    if (options.status) {
-        activeFilters.push({
-            field: "status",
-            value: options.status,
-        });
-    }
-
-    // *** Add the multi-column search group if the user typed a search word
-    if (options.search) {
-        activeFilters.push(createLeadsSearchFilter(options.search));
-    }
-  
-    //NOTE: *** Build Where Clause Helper Func - *** Returning Where Clause Field, It's Operators and Values Array 
-    const { whereClause, values } = buildWhereClause(activeFilters);
-
-    //NOTE: *** Build Sort Clause Helper Func - *** Returning Order By Clause Based on User Input and Allowed Fields and Order
-    const orderBy = buildSortClause(
-        options.sortField,
-        options.sortOrder,
-        leadsSortFields.allowedFields,
-        leadsSortFields.defaultField
-    );
-
-    // *** It passes everything safely to your database.
-    return paginate<LeadRecord>({
-        table: "leads",
-        select: `${column()}`,
-        whereClause,
-        values,
-        orderBy,
-        page: options.page,
-        limit: options.limit,
-    });
 }

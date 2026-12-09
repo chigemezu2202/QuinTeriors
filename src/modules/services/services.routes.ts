@@ -5,6 +5,7 @@ import {
     updateServiceController,
     deleteServiceController,
 } from './services.controller.js';
+import { authorize } from '../../middlewares/auth.js';
 import { validateSchema } from '../../middlewares/validate.js';
 import { z } from 'zod';
 
@@ -31,8 +32,8 @@ const serviceUpdateSchema = z.object({
 });
 
 router.get('/', getServicesController);
-router.post('/', validateSchema(serviceBodySchema), createServiceController);
-router.put('/:id', validateSchema(serviceUpdateSchema), updateServiceController);
-router.delete('/:id', deleteServiceController);
+router.post('/', authorize, validateSchema(serviceBodySchema), createServiceController);
+router.put('/:id', authorize, validateSchema(serviceUpdateSchema), updateServiceController);
+router.delete('/:id', authorize, deleteServiceController);
 
 export default router;

@@ -1,6 +1,6 @@
 import { Filter } from "./query-builder.js";
 
-export const filtersWithNoDeletedItems: Filter[] = [
+export const filtersWithNoDeletedItems: readonly Filter[] = [
   {
     field: "deleted_at",
     operator: "IS", // Use IS operator for null checks
@@ -8,7 +8,7 @@ export const filtersWithNoDeletedItems: Filter[] = [
   },
 ];
 
-export const filtersWithOnlyDeletedItems: Filter[] = [
+export const filtersWithOnlyDeletedItems: readonly Filter[] = [
   {
     field: "deleted_at",
     operator: "IS NOT", // Use IS NOT operator for null checks  
