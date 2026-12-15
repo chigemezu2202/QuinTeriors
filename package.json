@@ -5,10 +5,11 @@
   "main": "dist/server.js",
   "scripts": {
     "build": "tsc && npm run postbuild",
-    "postbuild": "shx mkdir -p dist/config && shx cp src/config/ca.pem dist/config/",
+    "postbuild": "shx mkdir -p dist/config/sql/migrations && shx cp src/config/ca.pem dist/config/ && shx cp src/config/sql/migrations/*.sql dist/config/sql/migrations/",
     "start": "node dist/server.js",
     "dev": "tsx watch src/server.ts",
     "seed": "tsx src/seed.ts",
+    "migrate": "tsx src/migrate.ts",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
