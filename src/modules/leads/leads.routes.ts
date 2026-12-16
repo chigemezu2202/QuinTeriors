@@ -1,7 +1,14 @@
 import { Router } from 'express';
 import {
-    getLeadByIdController, deleteLeadController, createLeadController, getLeadsController, updateLeadController
+    createLeadController,
+    getLeadsController,
+    getLeadByIdController,
+    updateLeadController,
+    deleteLeadController,
+    getDeletedLeadsController,
+    restoreLeadController,
 } from './leads.controller.js';
+import { authorize } from '../../middlewares/auth.js';
 import { leadsRateLimiter } from '../../middlewares/rateLimit.js';
 import { validateSchema } from '../../middlewares/validate.js';
 import { z } from 'zod';
@@ -32,18 +39,13 @@ const updateLeadSchema = z.object({
     }),
 });
 
-// router.post('/', leadsRateLimiter, validateSchema(createLeadSchema), createLeadController);
-// router.get('/', getLeadsController);
-// router.put('/:id', validateSchema(updateLeadSchema), updateLeadController);
-
 router.post('/', leadsRateLimiter, validateSchema(createLeadSchema), createLeadController);
 
-router.get('/', getLeadsController);
-
-router.get('/:id', getLeadByIdController);
-
-router.patch('/:id', validateSchema(updateLeadSchema), updateLeadController);
-
-router.delete('/:id', deleteLeadController);
+router.get('/trash', authorize, getDeletedLeadsController);
+router.get('/', authorize, getLeadsController);
+router.get('/:id', authorize, getLeadByIdController);
+router.patch('/:id', authorize, validateSchema(updateLeadSchema), updateLeadController);
+router.patch('/:id/restore', authorize, restoreLeadController);
+router.delete('/:id', authorize, deleteLeadController);
 
 export default router;

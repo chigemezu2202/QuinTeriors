@@ -68,7 +68,7 @@ const sslOptions = isProduction
     }
     : {};
 
-const dbConfig = process.env.DATABASE_URL
+export const dbConfig = process.env.DATABASE_URL
     ? { ...parseDatabaseUrl(process.env.DATABASE_URL), ...sslOptions }
     : {
         host: process.env.DB_HOST || 'localhost',

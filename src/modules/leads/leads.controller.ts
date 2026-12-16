@@ -1,6 +1,25 @@
 import { Request, Response } from 'express';
 import * as leadService from './leads.service.js';
 import { errorResponse, successResponse } from '../../utils/http.js';
+import type { FindLeadsOptions } from '../../utils/find-opt.js';
+import { parsePagination } from '../../utils/pagination.js';
+
+function parseListFilter(value: unknown) {
+    const filter = typeof value === 'string' ? value.trim() : '';
+    return filter && filter !== 'undefined' ? filter : undefined;
+}
+
+function getListOptions(query: Request['query'], defaultSortField?: string): FindLeadsOptions {
+    return {
+        ...parsePagination(query),
+        status: parseListFilter(query.status),
+        search: parseListFilter(query.search),
+        sortField: typeof query.sortField === 'string' ? query.sortField : defaultSortField,
+        sortOrder: typeof query.sortOrder === 'string' && query.sortOrder.toUpperCase() === 'ASC'
+            ? 'ASC'
+            : 'DESC',
+    };
+}
 
 export async function createLeadController(req: Request, res: Response) {
     try {
@@ -26,16 +45,7 @@ export async function createLeadController(req: Request, res: Response) {
 
 export async function getLeadsController(req: Request, res: Response) {
     try {
-        const page = Number(req.query.page ?? 1);
-        const limit = Number(req.query.limit ?? 10);
-        const status = typeof req.query.status === 'string' ? req.query.status : undefined;
-
-        const leads = await leadService.getLeads({
-            page: Number.isNaN(page) || page < 1 ? 1 : page,
-            limit: Number.isNaN(limit) || limit < 1 ? 10 : limit,
-            status,
-        });
-
+        const leads = await leadService.getLeads(getListOptions(req.query));
         return successResponse(res, leads);
     } catch (error) {
         return errorResponse(res, 'Unable to fetch leads');
@@ -118,5 +128,53 @@ export async function deleteLeadController(req: Request, res: Response) {
         });
     } catch (error) {
         return errorResponse(res, 'Unable to delete lead');
+    }
+}
+
+export async function getDeletedLeadsController(req: Request, res: Response) {
+    try {
+        const leads = await leadService.getDeletedLeads(getListOptions(req.query, 'deleted_at'));
+        return successResponse(res, leads);
+    } catch (error) {
+        return errorResponse(res, 'Unable to fetch deleted leads');
+    }
+}
+
+// Add Restore Controller
+export async function restoreLeadController(
+    req: Request,
+    res: Response,
+) {
+    try {
+        const id = Number(req.params.id);
+
+        if (Number.isNaN(id) || id < 1) {
+            return errorResponse(
+                res,
+                'Invalid lead id',
+                400,
+            );
+        }
+
+        const restored =
+            await leadService.restoreLead(id);
+
+        if (!restored) {
+            return errorResponse(
+                res,
+                'Lead not found',
+                404,
+            );
+        }
+
+        return successResponse(res, {
+            message:
+                'Lead restored successfully',
+        });
+    } catch (error) {
+        return errorResponse(
+            res,
+            'Unable to restore lead',
+        );
     }
 }
