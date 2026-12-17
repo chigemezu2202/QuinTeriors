@@ -1,9 +1,12 @@
 import { Router } from 'express';
-import { portfolioPlaceholderController } from './portfolio.controller.js';
+import { authorize } from '../../middlewares/auth.js';
+import { validateSchema } from '../../middlewares/validate.js';
+import { paginatedListSchema } from '../../utils/pagination.js';
+import { getPortfolioController, portfolioPlaceholderController } from './portfolio.controller.js';
 
 const router = Router();
 
-router.get('/', portfolioPlaceholderController);
+router.get('/', authorize, validateSchema(paginatedListSchema), getPortfolioController);
 router.post('/', portfolioPlaceholderController);
 
 export default router;

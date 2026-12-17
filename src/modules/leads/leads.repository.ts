@@ -76,7 +76,7 @@ function findLeadsWithFilters(options: FindLeadsOptions, baseFilters: readonly F
 
 export async function findLeadById(id: number) {
     const [rows] = await db.query(
-        `SELECT id, name, phone, email, message, service_id, status, ip_address, user_agent, created_at 
+        `SELECT id, name, phone, email, message, service_id, status, ip_address, user_agent, created_at, updated_at
          FROM leads 
          WHERE id = ?
          AND deleted_at IS NULL
