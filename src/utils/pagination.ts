@@ -1,3 +1,12 @@
+import { z } from 'zod';
+
+export const paginatedListSchema = z.object({
+    query: z.object({
+        page: z.coerce.number().int().positive().optional(),
+        limit: z.coerce.number().int().positive().max(100).optional(),
+    }),
+});
+
 export interface PaginationParams {
     page: number;
     limit: number;

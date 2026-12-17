@@ -16,5 +16,6 @@ export function buildSortClause(
       ? "ASC"
       : defaultOrder;
 
-  return `ORDER BY ${field} ${order}`;
+  const tieBreaker = field === "id" ? "" : `, id ${order}`;
+  return `ORDER BY ${field} ${order}${tieBreaker}`;
 }

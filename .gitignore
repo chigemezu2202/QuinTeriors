@@ -205,6 +205,9 @@ dist
 # DynamoDB Local files
 .dynamodb/
 
+# Repomix packed output
+repomix-output.json
+
 # Firebase cache directory
 .firebase/
 

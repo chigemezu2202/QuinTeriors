@@ -44,7 +44,7 @@ export async function findServices(options: {
 
     const whereClause = filters.length > 0 ? `WHERE ${filters.join(' AND ')}` : '';
     const [rows] = await db.query(
-        `SELECT id, name, slug, description, image_url, is_featured, created_at, updated_at FROM services ${whereClause} ORDER BY created_at DESC LIMIT ? OFFSET ?`,
+        `SELECT id, name, slug, description, image_url, is_featured, created_at, updated_at FROM services ${whereClause} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`,
         [...values, options.limit, offset],
     );
 
