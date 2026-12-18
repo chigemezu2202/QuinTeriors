@@ -1,24 +1,22 @@
+import 'dotenv/config';
 import type { NextFunction, Request, Response } from 'express';
 import multer from 'multer';
-import path from 'path';
+import { v2 as cloudinary } from 'cloudinary';
 import * as uploads from './upload.service.js';
 import { parsePagination } from '../../utils/pagination.js';
 import { errorResponse, successResponse } from '../../utils/http.js';
 import type { AuthRequest } from '../../middlewares/auth.js';
 
-const storage = multer.diskStorage({
-    destination: (_req, _file, cb) => {
-        cb(null, 'uploads/'); // Ensure this directory exists
-    },
-    filename: (_req, file, cb) => {
-        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-        cb(null, file.fieldname + '-' + uniqueSuffix + path.extname(file.originalname));
-    },
+cloudinary.config({
+    cloud_name: process.env.CLOUDINARY_CLOUD_NAME ?? '',
+    api_key: process.env.CLOUDINARY_API_KEY ?? '',
+    api_secret: process.env.CLOUDINARY_API_SECRET ?? '',
 });
 
+// Store file in memory instead of disk so Vercel doesn't crash
 const upload = multer({
-    storage,
-    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 4 * 1024 * 1024 }, // 4MB limit (safely under Vercel's 4.5MB limit)
     fileFilter: (_req, file, cb) => {
         if (file.mimetype.startsWith('image/')) {
             cb(null, true);
@@ -28,13 +26,27 @@ const upload = multer({
     },
 });
 
+function uploadToCloudinary(buffer: Buffer): Promise<string> {
+    return new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+            { folder: 'quinteriors' },
+            (error, result) => {
+                if (error || !result) return reject(error || new Error('Cloudinary upload failed'));
+                resolve(result.secure_url);
+            }
+        );
+        stream.end(buffer);
+    });
+}
+
 export async function uploadImageController(req: AuthRequest, res: Response) {
     try {
         if (!req.file) {
             return errorResponse(res, 'Choose an image file', 400);
         }
 
-        const fileUrl = `/uploads/${req.file.filename}`;
+        const fileUrl = await uploadToCloudinary(req.file.buffer);
+
         const uploadData = await uploads.createUpload({
             file_name: req.file.originalname,
             file_url: fileUrl,
@@ -44,6 +56,7 @@ export async function uploadImageController(req: AuthRequest, res: Response) {
 
         return successResponse(res, uploadData, 201);
     } catch (error) {
+        console.error('Upload error:', error);
         return errorResponse(res, 'Unable to upload image', 500);
     }
 }
@@ -84,7 +97,7 @@ export async function remove(req: Request, res: Response) {
 
 export function handleError(error: unknown, _req: Request, res: Response, _next: NextFunction) {
     if (error instanceof multer.MulterError) {
-        if (error.code === 'LIMIT_FILE_SIZE') return errorResponse(res, 'Choose an image up to 5 MB', 413);
+        if (error.code === 'LIMIT_FILE_SIZE') return errorResponse(res, 'Choose an image up to 4 MB', 413);
         return errorResponse(res, 'Send one file in the image field', 400);
     }
     console.error('Media library request failed', error);
