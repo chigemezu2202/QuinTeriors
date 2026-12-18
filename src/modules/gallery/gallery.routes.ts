@@ -1,9 +1,29 @@
 import { Router } from 'express';
-import { galleryPlaceholderController } from './gallery.controller.js';
+import { z } from 'zod';
+import { authorize } from '../../middlewares/auth.js';
+import { validateSchema } from '../../middlewares/validate.js';
+import { paginatedListSchema } from '../../utils/pagination.js';
+import * as controller from './gallery.controller.js';
+import { gallerySchema } from './gallery.service.js';
 
 const router = Router();
+const params = z.object({
+    id: z.string().regex(/^[1-9]\d*$/).refine((id) => Number(id) <= 2147483647),
+});
+const query = paginatedListSchema.shape.query.extend({
+    search: z.string().max(255).optional(),
+    category: z.string().trim().min(1).max(100).optional(),
+    includeCategories: z.literal('1').optional(),
+    sortField: z.enum(['created_at', 'title', 'category', 'image_url']).optional(),
+    sortOrder: z.enum(['asc', 'desc']).optional(),
+});
 
-router.get('/', galleryPlaceholderController);
-router.post('/', galleryPlaceholderController);
+router.use(authorize);
+router.get('/', validateSchema(z.object({ query })), controller.list);
+router.get('/:id', validateSchema(z.object({ params })), controller.show);
+router.post('/', validateSchema(z.object({ body: gallerySchema })), controller.create);
+router.put('/:id', validateSchema(z.object({ params, body: gallerySchema })), controller.update);
+router.delete('/:id', validateSchema(z.object({ params })), controller.remove);
+router.use(controller.handleError);
 
 export default router;
