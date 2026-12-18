@@ -1,9 +1,29 @@
 import { Router } from 'express';
-import { uploadImageController, upload } from './upload.controller.js';
+import { z } from 'zod';
 import { authorize } from '../../middlewares/auth.js';
+import { validateSchema } from '../../middlewares/validate.js';
+import { paginatedListSchema } from '../../utils/pagination.js';
+import * as controller from './upload.controller.js';
+import { renameSchema } from './upload.service.js';
 
 const router = Router();
+const params = z.object({
+    id: z.string().regex(/^[1-9]\d*$/).refine((id) => Number(id) <= 2147483647),
+});
+const query = paginatedListSchema.shape.query.extend({
+    search: z.string().max(255).optional(),
+    file_type: z.string().trim().min(1).max(50).optional(),
+    includeTypes: z.literal('1').optional(),
+    sortField: z.enum(['created_at', 'file_name', 'file_type', 'uploader_email']).optional(),
+    sortOrder: z.enum(['asc', 'desc']).optional(),
+});
 
-router.post('/image', authorize, upload.single('image'), uploadImageController);
+router.use(authorize);
+router.get('/', validateSchema(z.object({ query })), controller.list);
+router.get('/:id', validateSchema(z.object({ params })), controller.show);
+router.post('/image', controller.upload.single('image'), controller.uploadImageController);
+router.put('/:id', validateSchema(z.object({ params, body: renameSchema })), controller.rename);
+router.delete('/:id', validateSchema(z.object({ params })), controller.remove);
+router.use(controller.handleError);
 
 export default router;
