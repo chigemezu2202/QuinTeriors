@@ -1,20 +1,28 @@
 import { Router } from 'express';
-import { validateSchema } from '../../middlewares/validate.js';
 import { z } from 'zod';
 import { authorize } from '../../middlewares/auth.js';
-import { registerAdminController } from './admins.controller.js';
+import { validateSchema } from '../../middlewares/validate.js';
+import { paginatedListSchema } from '../../utils/pagination.js';
+import * as admins from './admins.controller.js';
+import { createSchema, updateSchema, roleSchema } from './admins.service.js';
 
 const router = Router();
-
-const registerSchema = z.object({
-    body: z.object({
-        email: z.string().email(),
-        password: z.string().min(8),
-        role: z.enum(['editor', 'super_admin']).optional(), // Optional; defaults to 'editor' in controller
-    }),
+const params = z.object({
+    id: z.string().regex(/^[1-9]\d*$/).refine((id) => Number(id) <= 2147483647),
+});
+const query = paginatedListSchema.shape.query.extend({
+    search: z.string().max(255).optional(),
+    role: roleSchema.optional(),
+    sortField: z.enum(['created_at', 'email', 'role', 'last_login']).optional(),
+    sortOrder: z.enum(['asc', 'desc']).optional(),
 });
 
-// Admin registration is private: only authenticated CMS admins can create editor accounts.
-router.post('/', authorize, validateSchema(registerSchema), registerAdminController);
+router.use(authorize);
+router.get('/', validateSchema(z.object({ query })), admins.list);
+router.get('/:id', validateSchema(z.object({ params })), admins.show);
+router.post('/', validateSchema(z.object({ body: createSchema })), admins.registerAdminController);
+router.put('/:id', admins.requireSuperAdmin, validateSchema(z.object({ params, body: updateSchema })), admins.update);
+router.delete('/:id', admins.requireSuperAdmin, validateSchema(z.object({ params })), admins.remove);
+router.use(admins.handleError);
 
 export default router;
