@@ -1,0 +1,11 @@
+CREATE TABLE IF NOT EXISTS admin_email_changes (
+  admin_id INT NOT NULL PRIMARY KEY,
+  session_id INT NOT NULL,
+  current_email VARCHAR(255) NOT NULL,
+  new_email VARCHAR(255) NOT NULL,
+  token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  expires_at DATETIME NOT NULL,
+  FOREIGN KEY (admin_id) REFERENCES admins(id) ON DELETE CASCADE,
+  FOREIGN KEY (session_id) REFERENCES auth_tokens(id) ON DELETE CASCADE
+) ENGINE=InnoDB;

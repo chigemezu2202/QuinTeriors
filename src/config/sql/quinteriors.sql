@@ -157,6 +157,36 @@ CREATE TABLE auth_tokens (
 
   FOREIGN KEY (admin_id) REFERENCES admins(id) ON DELETE CASCADE
 );
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+  admin_id INT NOT NULL PRIMARY KEY,
+  token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  expires_at DATETIME NOT NULL,
+  FOREIGN KEY (admin_id) REFERENCES admins(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS admin_email_changes (
+  admin_id INT NOT NULL PRIMARY KEY,
+  session_id INT NOT NULL,
+  current_email VARCHAR(255) NOT NULL,
+  new_email VARCHAR(255) NOT NULL,
+  token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL UNIQUE,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  expires_at DATETIME NOT NULL,
+  FOREIGN KEY (admin_id) REFERENCES admins(id) ON DELETE CASCADE,
+  FOREIGN KEY (session_id) REFERENCES auth_tokens(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS admin_profiles (
+  admin_id INT NOT NULL PRIMARY KEY,
+  full_name VARCHAR(120) NULL,
+  phone VARCHAR(32) NULL,
+  photo MEDIUMTEXT NULL,
+  verification_required TINYINT(1) NOT NULL DEFAULT 1,
+  email_verified_at DATETIME NULL,
+  code_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL,
+  code_sent_at DATETIME NULL,
+  failed_attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  FOREIGN KEY (admin_id) REFERENCES admins(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
 CREATE INDEX idx_services_slug ON services(slug);
 CREATE INDEX idx_pages_slug ON pages(slug);
 CREATE INDEX idx_leads_status ON leads(status);
