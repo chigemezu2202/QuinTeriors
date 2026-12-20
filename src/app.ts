@@ -12,6 +12,7 @@ import portfolioRoutes from './modules/portfolio/portfolio.routes.js';
 import galleryRoutes from './modules/gallery/gallery.routes.js';
 import testimonialsRoutes from './modules/testimonials/testimonials.routes.js';
 import pagesRoutes from './modules/pages/pages.routes.js';
+import publicRoutes from './routes/public.routes.js';
 import settingsRoutes from './modules/settings/settings.routes.js';
 import adminsRoutes from './modules/admins/admins.routes.js';
 import uploadRoutes from './modules/upload/upload.routes.js';
@@ -29,8 +30,9 @@ app.set('trust proxy', 1);
 const allowedOrigin: (string | undefined)[] = [
     process.env.CLIENT_URL, // local / remote domain base on environment
     "http://localhost:5173", // local dev
+    "https://quinteriors-site.vercel.app", // Remote production domain
     "http://localhost:3000", // local dev
-    "https://www.quinteriors.com", // local dev
+    "https://www.quinteriors.com", // remote prod domain
 ];
 //TODO: Enable CORS middleware with proper options
 const corsOptions : CorsOptions = {
@@ -75,6 +77,7 @@ app.use('/api/v1/portfolio', portfolioRoutes);
 app.use('/api/v1/gallery', galleryRoutes);
 app.use('/api/v1/testimonials', testimonialsRoutes);
 app.use('/api/v1/pages', pagesRoutes);
+app.use('/api/v1/public', publicRoutes);
 app.use('/api/v1/settings', settingsRoutes);
 app.use('/api/v1/admins', adminsRoutes);
 app.use('/api/v1/upload', uploadRoutes);
