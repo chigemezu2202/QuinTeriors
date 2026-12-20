@@ -31,6 +31,8 @@ const allowedOrigin: (string | undefined)[] = [
     process.env.CLIENT_URL, // local / remote domain base on environment
     "http://localhost:5173", // local dev
     "https://quinteriors-site.vercel.app", // Remote production domain
+    "http://localhost:3000", // local dev
+    "https://www.quinteriors.com", // remote prod domain
 ];
 //TODO: Enable CORS middleware with proper options
 const corsOptions : CorsOptions = {
